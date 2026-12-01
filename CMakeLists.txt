@@ -13,7 +13,7 @@ if(target MATCHES "win32")
 endif()
 
 fetch_package("github:holepunchto/libnapish#8cbfe78")
-fetch_package("github:holepunchto/libudx#040a316")
+fetch_package("github:holepunchto/libudx#8092cea")
 fetch_package("github:holepunchto/libjstl#7e31e67")
 
 add_bare_module(udx_native_bare)
