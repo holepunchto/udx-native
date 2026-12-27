@@ -19,6 +19,12 @@ test('lookup ipv6', async function (t) {
   t.is(address.family, 6)
 })
 
+test('lookup refuses a host with a null byte', async function (t) {
+  const udx = new UDX()
+
+  await t.exception.all(udx.lookup('127.0.0.1\0.example.com'), TypeError)
+})
+
 test('lookup invalid', async function (t) {
   const udx = new UDX()
 
