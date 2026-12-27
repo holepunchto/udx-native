@@ -129,20 +129,6 @@ parse_address (const struct sockaddr *name, char *ip, size_t size, int *port, in
   }
 }
 
-inline static int
-load_address (js_env_t *env, char *addr, std::string str) {
-  memset(addr, 0, INET6_ADDRSTRLEN);
-
-  const char *val = str.c_str();
-
-  size_t len = INET6_ADDRSTRLEN;
-  if (str.length() < INET6_ADDRSTRLEN) len = str.length();
-
-  strncpy(addr, val, len);
-
-  return len;
-}
-
 static void
 on_udx_send (udx_socket_send_t *req, int status) {
   int err;
@@ -932,8 +918,7 @@ udx_napi_socket_bind (
 
   auto socket = &self->socket;
 
-  char ip[INET6_ADDRSTRLEN];
-  load_address(env, ip, ip_str);
+  const char *ip = ip_str.c_str();
 
   struct sockaddr_storage addr;
   int addr_len;
@@ -1017,15 +1002,10 @@ udx_napi_socket_set_membership (
 ) {
   int err;
 
-  char mcast_addr[INET6_ADDRSTRLEN];
-  load_address(env, mcast_addr, mcast_addr_str);
+  const char *mcast_addr = mcast_addr_str.c_str();
+  const char *iface_addr = iface_addr_str.empty() ? NULL : iface_addr_str.c_str();
 
-  char iface_addr[INET6_ADDRSTRLEN];
-  size_t iface_addr_len = load_address(env, iface_addr, iface_addr_str);
-
-  char *iface_param = iface_addr_len > 0 ? iface_addr : NULL;
-
-  err = udx_socket_set_membership(&socket->socket, mcast_addr, iface_param, join ? UV_JOIN_GROUP : UV_LEAVE_GROUP);
+  err = udx_socket_set_membership(&socket->socket, mcast_addr, iface_addr, join ? UV_JOIN_GROUP : UV_LEAVE_GROUP);
 
   if (err < 0) {
     err = js_throw_error(env, uv_err_name(err), uv_strerror(err));
@@ -1113,8 +1093,7 @@ udx_napi_socket_send_ttl (
 ) {
   int err;
 
-  char ip[INET6_ADDRSTRLEN];
-  load_address(env, ip, ip_str);
+  const char *ip = ip_str.c_str();
 
   req->data = reinterpret_cast<void *>(static_cast<uintptr_t>(rid));
 
@@ -1339,8 +1318,7 @@ udx_napi_stream_connect (
 ) {
   int err;
 
-  char ip[INET6_ADDRSTRLEN];
-  load_address(env, ip, ip_str);
+  const char *ip = ip_str.c_str();
 
   struct sockaddr_storage addr;
 
@@ -1376,8 +1354,7 @@ udx_napi_stream_change_remote (
 ) {
   int err;
 
-  char ip[INET6_ADDRSTRLEN];
-  load_address(env, ip, ip_str);
+  const char *ip = ip_str.c_str();
 
   struct sockaddr_storage addr;
 
