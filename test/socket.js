@@ -3,6 +3,8 @@ const b4a = require('b4a')
 const UDX = require('../')
 const { uncaught, createSocket } = require('./helpers')
 
+const isWindows = (global.Bare || global.process).platform === 'win32'
+
 test('can bind and close', async function (t) {
   const u = new UDX()
   const s = createSocket(t, u)
@@ -21,6 +23,16 @@ test('can bind to ipv6 and close', async function (t) {
   await s.close()
 
   t.pass()
+})
+
+test('can bind to a long ipv6 address', { skip: !longAddress() }, async function (t) {
+  const u = new UDX()
+  const s = createSocket(t, u)
+
+  s.bind(0, longAddress())
+  t.ok(s.bound)
+
+  await s.close()
 })
 
 test('bind is effectively sync', async function (t) {
@@ -796,3 +808,17 @@ test('UDX - socket stats 0 before bind is called', async function (t) {
   t.is(aSocket.bytesReceived, 0)
   t.is(aSocket.packetsReceived, 0)
 })
+
+// Windows takes the index of the interface instead of its name
+function longAddress() {
+  if (isWindows) return null
+
+  const u = new UDX()
+
+  for (const { host, name } of u.networkInterfaces()) {
+    const address = host.replace('::', ':0000:0000:0000:') + '%' + name
+    if (host.startsWith('fe80::') && address.length > 45 && UDX.isIPv6(address)) return address
+  }
+
+  return null
+}
