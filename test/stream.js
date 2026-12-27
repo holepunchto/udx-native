@@ -69,6 +69,65 @@ test('stream flush', async function (t) {
   b.end()
 })
 
+test('stream flush, destroyed before the writes are acknowledged', async function (t) {
+  const udx = new UDX()
+  const socket = createSocket(t, udx)
+  const unused = createSocket(t, udx)
+
+  socket.bind(0, '127.0.0.1')
+  unused.bind(0, '127.0.0.1')
+
+  const stream = udx.createStream(1)
+  stream.connect(socket, 2, unused.address().port)
+
+  stream.write('hello')
+  const first = stream.flush()
+
+  stream.write('world')
+  const second = stream.flush()
+
+  setImmediate(() => stream.destroy())
+
+  t.is(await first, false)
+  t.is(await second, false)
+
+  socket.close()
+  unused.close()
+})
+
+test('stream flush, only the end is acknowledged', async function (t) {
+  const u = new UDX()
+
+  const socket = createSocket(t, u)
+  const remote = createSocket(t, u)
+  socket.bind(0, '127.0.0.1')
+  remote.bind(0, '127.0.0.1')
+
+  const p = proxy({ from: socket, to: remote }, function (pkt, { peer }) {
+    if (peer === 'to') setTimeout(() => a.destroy(), 50)
+    return pkt.isData
+  })
+
+  const a = u.createStream(1)
+  const b = u.createStream(2)
+  b.on('error', () => {})
+
+  a.connect(socket, 2, p.address().port)
+  b.connect(remote, 1, p.address().port)
+
+  a.write('hello')
+  const flushed = a.flush()
+
+  setImmediate(() => a.end())
+
+  t.is(await flushed, false)
+
+  b.destroy()
+  socket.close()
+  remote.close()
+  p.close()
+})
+
 test('end immediately', async function (t) {
   t.plan(6)
 
